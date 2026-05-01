@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rupesh Portfolio</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#0a192f,#112240);
+  color:white;
+}
+
+/* NAV */
+nav{
+  position:fixed;
+  width:100%;
+  top:0;
+  display:flex;
+  justify-content:space-between;
+  padding:15px 30px;
+  background:#0a192f;
+}
+nav a{color:white;margin:0 10px;text-decoration:none;}
+nav a:hover{color:#64ffda;}
+
+/* SECTION */
+section{
+  padding:100px 20px;
+  text-align:center;
+}
+
+/* HERO */
+.typing{color:#64ffda;}
+
+/* SKILLS */
+.skills{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+  gap:20px;
+}
+.skill{
+  background:#1e293b;
+  padding:20px;
+  border-radius:10px;
+  transition:.3s;
+}
+.skill:hover{transform:translateY(-10px);}
+.skill i{font-size:30px;color:#64ffda;}
+
+/* CARDS */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:20px;
+}
+.card{
+  background:#1e293b;
+  padding:20px;
+  border-radius:10px;
+}
+.assignment-image{
+  width:100%;
+  border-radius:10px;
+  margin:10px 0;
+}
+
+/* FORM */
+form{
+  background:#1e293b;
+  padding:20px;
+  border-radius:10px;
+  max-width:400px;
+  margin:auto;
+}
+input,button{
+  width:90%;
+  margin:10px;
+  padding:10px;
+}
+button{
+  background:#64ffda;
+  border:none;
+  cursor:pointer;
+}
+
+/* DELETE BTN */
+.delete-btn{
+  background:#ff4d4d;
+  color:white;
+  border:none;
+  padding:8px 12px;
+  border-radius:5px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <h2>Rupesh</h2>
+  <div>
+    <a href="#home">Home</a>
+    <a href="#skills">Skills</a>
+    <a href="#projects">Projects</a>
+    <a href="#assignments">Assignments</a>
+    <a href="#upload">Upload</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="home">
+  <h1>Hi, I'm Rupesh 👋</h1>
+  <h2 class="typing" id="typing"></h2>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+<h2>Skills</h2>
+<div class="skills">
+  <div class="skill"><i class="fab fa-html5"></i><p>HTML</p></div>
+  <div class="skill"><i class="fab fa-css3-alt"></i><p>CSS</p></div>
+  <div class="skill"><i class="fab fa-js"></i><p>JS</p></div>
+  <div class="skill"><i class="fab fa-node"></i><p>Node</p></div>
+  <div class="skill"><i class="fab fa-python"></i><p>Python</p></div>
+  <div class="skill"><i class="fas fa-robot"></i><p>Robotics</p></div>
+</div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+<h2>Projects</h2>
+<div class="grid">
+  <div class="card">Assignment Upload System</div>
+  <div class="card">VR Object Modeling</div>
+  <div class="card">Clustering ML</div>
+</div>
+</section>
+
+<!-- ASSIGNMENTS -->
+<section id="assignments">
+<h2>My Assignments</h2>
+<div id="assignmentsList" class="grid"></div>
+</section>
+
+<!-- UPLOAD -->
+<section id="upload">
+<h2>Upload Assignment</h2>
+
+<form id="form">
+  <input type="text" id="title" placeholder="Title" required><br>
+  <input type="file" id="file" required><br>
+  <button type="submit">Upload</button>
+</form>
+
+<p id="status"></p>
+</section>
+
+<script>
+const API_BASE="http://localhost:3000";
+
+/* Typing */
+const words=["Developer","Robotics Enthusiast","Student"];
+let i=0,j=0,cur="",del=false;
+
+function type(){
+  let el=document.getElementById("typing");
+
+  if(!del){
+    cur=words[i].substring(0,j++);
+    if(j>words[i].length){del=true;setTimeout(type,1000);return;}
+  }else{
+    cur=words[i].substring(0,j--);
+    if(j==0){del=false;i=(i+1)%words.length;}
+  }
+
+  el.innerHTML=cur;
+  setTimeout(type,del?50:100);
+}
+type();
+
+/* Upload */
+document.getElementById("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const fd=new FormData();
+  fd.append("title",document.getElementById("title").value);
+  fd.append("file",document.getElementById("file").files[0]);
+
+  document.getElementById("status").innerText="Uploading...";
+
+  try{
+    const res=await fetch(`${API_BASE}/upload`,{method:"POST",body:fd});
+    const data=await res.json();
+
+    if(res.ok){
+      document.getElementById("status").innerText="Uploaded ✅";
+      loadAssignments();
+    }else{
+      document.getElementById("status").innerText=data.error;
+    }
+  }catch{
+    document.getElementById("status").innerText="Server error ❌";
+  }
+});
+
+/* LOAD ASSIGNMENTS */
+async function loadAssignments(){
+  const res=await fetch(`${API_BASE}/assignments`);
+  const assignments=await res.json();
+
+  const container=document.getElementById("assignmentsList");
+
+  container.innerHTML=assignments.map(a=>{
+    const isImage=/\.(jpg|jpeg|png|gif|webp)$/i.test(a.originalName);
+    const fileUrl=`${API_BASE}/${a.filePath}`;
+
+    return `
+      <div class="card">
+        <h3>${a.title}</h3>
+        <p>${new Date(a.date).toLocaleString()}</p>
+
+        ${isImage?`<img src="${fileUrl}" class="assignment-image">`:''}
+
+        <a href="${fileUrl}" target="_blank">View</a>
+        <br><br>
+
+        <button class="delete-btn" onclick="deleteAssignment('${a.id}')">
+          🗑 Delete
+        </button>
+      </div>
+    `;
+  }).join("");
+}
+
+/* DELETE */
+async function deleteAssignment(id){
+  if(!confirm("Delete assignment?")) return;
+
+  const res=await fetch(`${API_BASE}/assignment/${id}`,{method:"DELETE"});
+  const data=await res.json();
+
+  alert(data.message);
+  loadAssignments();
+}
+
+/* INIT */
+loadAssignments();
+</script>
+
+</body>
+</html>
